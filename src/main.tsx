@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import Modal from "react-modal";
-import App from "./components/App/App"; // Точний шлях до файлу
+import App from "./components/App/App";
 import "./index.css";
 
 Modal.setAppElement("#root");
