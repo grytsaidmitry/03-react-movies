@@ -1,62 +1,53 @@
-import type { FormEvent } from "react";
+import { useRef } from "react";
 import toast from "react-hot-toast";
-import styles from "./SearchBar.module.css";
-// ...existing code...
+import css from "./SearchBar.module.css";
 
 interface SearchBarProps {
   onSubmit: (query: string) => void;
 }
 
 const SearchBar = ({ onSubmit }: SearchBarProps) => {
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const query = (form.elements.namedItem("query") as HTMLInputElement).value;
+  // Створюємо ref, щоб мати доступ до форми для її очищення
+  const formRef = useRef<HTMLFormElement>(null);
 
-    if (query.trim() === "") {
-      toast.error("Please enter your search query."); // Вимога з ТЗ
+  // Функція тепер приймає FormData, а не FormEvent
+  const handleSubmit = (formData: FormData) => {
+    // Дістаємо значення інпуту за його name ("query")
+    const query = formData.get("query")?.toString().trim() || "";
+
+    // Перевіряємо на порожній рядок
+    if (query === "") {
+      toast.error("Please enter your search query.");
       return;
     }
 
+    // Передаємо запит наверх і очищаємо форму через ref
     onSubmit(query);
-    form.reset();
+    formRef.current?.reset();
   };
 
   return (
-    <header className={styles.header}>
-      <div className={styles.container}>
+    <header className={css.header}>
+      <div className={css.container}>
         <a
-          className={styles.link}
+          className={css.link}
           href="https://www.themoviedb.org/"
           target="_blank"
           rel="noopener noreferrer"
-          id="powered-by"
-          aria-label="Powered by The Movie Database"
         >
           Powered by TMDB
         </a>
-        <form
-          className={styles.form}
-          onSubmit={handleSubmit}
-          role="search"
-          aria-label="Search movies"
-          aria-describedby="powered-by"
-        >
-          {/* <label htmlFor="query" className={styles.srOnly}>
-            Search movies
-          </label> */}
+        {/* Замість onSubmit використовуємо сучасний атрибут action */}
+        <form ref={formRef} className={css.form} action={handleSubmit}>
           <input
-            id="query"
-            className={styles.input}
+            className={css.input}
             type="text"
             name="query"
             autoComplete="off"
             placeholder="Search movies..."
-            aria-label="Search movies"
-            aria-describedby="powered-by"
             autoFocus
           />
-          <button className={styles.button} type="submit" aria-label="Search">
+          <button className={css.button} type="submit">
             Search
           </button>
         </form>

@@ -1,10 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import Modal from "react-modal";
+import "modern-normalize/modern-normalize.css"; // Додали цей рядок
 import App from "./components/App/App";
 import "./index.css";
-
-Modal.setAppElement("#root");
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

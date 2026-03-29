@@ -1,22 +1,32 @@
 import axios from "axios";
+import { type Movie } from "../types/movie"; // Імпортуємо тільки Movie!
 
-axios.defaults.baseURL = "https://api.themoviedb.org/3";
-
-// Вказуємо, що функція приймає ОБ'ЄКТ із query та page
-export const fetchMovies = async ({
-  query,
-  page,
-}: {
-  query: string;
+// Ось наш інтерфейс, який ми перенесли сюди:
+export interface TMDBResponse {
   page: number;
-}) => {
-  const response = await axios.get("/search/movie", {
+  results: Movie[];
+  total_pages: number;
+  total_results: number;
+}
+
+const ACCESS_TOKEN = import.meta.env.VITE_TMDB_TOKEN;
+
+const apiClient = axios.create({
+  baseURL: "https://api.themoviedb.org/3",
+  headers: {
+    Authorization: `Bearer ${ACCESS_TOKEN}`,
+    Accept: "application/json",
+  },
+});
+
+export const fetchMovies = async (query: string): Promise<TMDBResponse> => {
+  const response = await apiClient.get<TMDBResponse>("/search/movie", {
     params: {
-      api_key: import.meta.env.VITE_API_KEY, // Переконайся, що в .env короткий ключ
-      query,
-      page,
+      query: query,
+      include_adult: false,
       language: "en-US",
     },
   });
-  return response.data.results;
+
+  return response.data;
 };

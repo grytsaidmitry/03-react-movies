@@ -1,97 +1,64 @@
-import { useState, useEffect } from "react";
-import type { FC } from "react";
-import Modal from "react-modal";
-import toast, { Toaster } from "react-hot-toast";
+import css from "./App.module.css";
+import { useState } from "react";
 import SearchBar from "../SearchBar/SearchBar";
 import MovieGrid from "../MovieGrid/MovieGrid";
-import MovieModal from "../MovieModal/MovieModal";
 import Loader from "../Loader/Loader";
 import ErrorMessage from "../ErrorMessage/ErrorMessage";
+import MovieModal from "../MovieModal/MovieModal";
 import { fetchMovies } from "../../services/movieService";
-import type { Movie } from "../../types/movie";
+import { type Movie } from "../../types/movie";
+import toast, { Toaster } from "react-hot-toast";
 
-Modal.setAppElement("#root");
-
-const App: FC = () => {
+const App = () => {
   const [movies, setMovies] = useState<Movie[]>([]);
-  const [query, setQuery] = useState<string>("");
-  const [page, setPage] = useState<number>(1);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isError, setIsError] = useState<boolean>(false);
+  const [error, setError] = useState<boolean>(false);
+
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const handleSearch = (newQuery: string) => {
-    if (newQuery === query) return;
-    setQuery(newQuery);
-    setMovies([]);
-    setPage(1);
-    setIsError(false);
+  const handleSearch = async (query: string) => {
+    try {
+      setMovies([]);
+      setError(false);
+      setIsLoading(true);
+
+      const data = await fetchMovies(query);
+
+      if (data.results.length === 0) {
+        toast.error("No movies found for your request.");
+        return;
+      }
+
+      setMovies(data.results);
+    } catch {
+      setError(true);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  useEffect(() => {
-    if (!query) return;
+  const openModal = (movie: Movie) => {
+    setSelectedMovie(movie);
+  };
 
-    const getMovies = async () => {
-      try {
-        setIsLoading(true);
-        setIsError(false);
-
-        const data = await fetchMovies({ query, page });
-
-        if (Array.isArray(data) && data.length === 0 && page === 1) {
-          toast.error("No movies found.");
-          return;
-        }
-
-        setMovies((prev) => [...prev, ...data]);
-      } catch {
-        setIsError(true);
-        toast.error("Error fetching movies!");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    getMovies();
-  }, [query, page]);
-
-  // Закрити модалку по Escape — додає контекст взаємодії з клавіатури
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSelectedMovie(null);
-      }
-    };
-
-    if (selectedMovie) {
-      window.addEventListener("keydown", handleKey);
-      return () => window.removeEventListener("keydown", handleKey);
-    }
-  }, [selectedMovie]);
+  const closeModal = () => {
+    setSelectedMovie(null);
+  };
 
   return (
-    <div>
-      <Toaster position="top-right" />
-      {/* <a className="sr-only" href="#main">
-        Skip to content
-      </a> */}
-
+    <div className={css.app}>
       <SearchBar onSubmit={handleSearch} />
 
-      <main id="main" role="main" aria-live="polite" aria-busy={isLoading}>
-        {isError && <ErrorMessage />}
+      {isLoading && <Loader />}
+      {error && <ErrorMessage />}
 
-        {movies.length > 0 && (
-          <MovieGrid movies={movies} onSelect={setSelectedMovie} />
-        )}
+      {movies.length > 0 && <MovieGrid movies={movies} onSelect={openModal} />}
 
-        {isLoading && <Loader />}
-      </main>
+      {selectedMovie && (
+        <MovieModal movie={selectedMovie} onClose={closeModal} />
+      )}
 
-      <MovieModal
-        movie={selectedMovie}
-        onClose={() => setSelectedMovie(null)}
-      />
+      <Toaster position="top-right" />
     </div>
   );
 };
